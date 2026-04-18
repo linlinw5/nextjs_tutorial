@@ -1,0 +1,78 @@
+# Blog API - REST Client Test File
+# Install "REST Client" extension in VS Code, then click "Send Request" above each request.
+# Make sure the dev server is running: cd codes && npm run dev
+
+@baseUrl = http://localhost:3000
+
+### GET all blogs
+GET {{baseUrl}}/api/blogs
+
+### GET blogs filtered by author
+GET {{baseUrl}}/api/blogs?author=Alice
+
+### GET a single blog (id=1)
+GET {{baseUrl}}/api/blogs/1
+
+### GET a blog that does not exist → 404
+GET {{baseUrl}}/api/blogs/99
+
+### POST - create a new blog → 201
+POST {{baseUrl}}/api/blogs
+Content-Type: application/json
+
+{
+  "title": "A New Post",
+  "content": "This is the content of the new blog post.",
+  "author": "Eve",
+  "date": "2024-04-17"
+}
+
+### POST - missing required fields → 400
+POST {{baseUrl}}/api/blogs
+Content-Type: application/json
+
+{
+  "title": "Missing content and author"
+}
+
+### POST - empty title (fails min(1) validation) → 400
+POST {{baseUrl}}/api/blogs
+Content-Type: application/json
+
+{
+  "title": "",
+  "content": "Some content",
+  "author": "Eve",
+  "date": "2024-04-17"
+}
+
+### PUT - update a blog (id=1) → 200
+PUT {{baseUrl}}/api/blogs/1
+Content-Type: application/json
+
+{
+  "title": "Updated Title",
+  "content": "Updated content."
+}
+
+### PUT - update a blog that does not exist → 404
+PUT {{baseUrl}}/api/blogs/99
+Content-Type: application/json
+
+{
+  "title": "Ghost"
+}
+
+### PUT - empty title (fails min(1) validation) → 400
+PUT {{baseUrl}}/api/blogs/1
+Content-Type: application/json
+
+{
+  "title": ""
+}
+
+### DELETE a blog (id=2) → 204
+DELETE {{baseUrl}}/api/blogs/2
+
+### DELETE a blog that does not exist → 404
+DELETE {{baseUrl}}/api/blogs/99

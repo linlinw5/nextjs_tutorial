@@ -1,0 +1,54 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { BASE_URL } from "@/lib/config";
+import { DeleteForm } from "./delete-form";
+
+export const dynamic = "force-dynamic";
+
+type Blog = {
+  id: number;
+  title: string;
+  content: string;
+  author: string;
+  date: string;
+};
+
+export default async function BlogDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const res = await fetch(`${BASE_URL}/api/blogs/${id}`);
+
+  if (res.status === 404) notFound();
+  if (!res.ok) throw new Error("Failed to load blog");
+
+  const blog: Blog = await res.json();
+
+  return (
+    <div className="min-h-screen bg-indigo-50 py-12">
+      <div className="max-w-2xl mx-auto px-6">
+        <div className="mb-6">
+          <Link href="/blogs" className="text-indigo-500 hover:text-indigo-700 text-sm">
+            ← Back to blogs
+          </Link>
+        </div>
+
+        <div className="bg-white rounded-xl p-8 shadow-sm border border-indigo-100">
+          <h1 className="text-2xl font-bold text-indigo-900 mb-2">{blog.title}</h1>
+          <p className="text-sm text-indigo-400 mb-6">
+            {blog.author} · {blog.date}
+          </p>
+          <p className="text-gray-700 leading-relaxed whitespace-pre-wrap">{blog.content}</p>
+
+          <div className="flex justify-between items-start mt-8">
+            <DeleteForm id={blog.id} />
+            <Link
+              href={`/blogs/${blog.id}/edit`}
+              className="bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700 transition-colors text-sm"
+            >
+              Edit
+            </Link>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

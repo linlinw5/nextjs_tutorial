@@ -1,0 +1,30 @@
+[
+  {
+    "id": 1,
+    "title": "File-based Routing in Next.js",
+    "content": "Next.js uses the file system to define routes. Every page.tsx inside the app directory becomes a URL: app/about/page.tsx maps to /about, app/blogs/page.tsx maps to /blogs. This convention makes the project structure self-documenting -- you can understand the URL layout just by looking at the folders.",
+    "author": "Alice",
+    "date": "2024-03-01"
+  },
+  {
+    "id": 2,
+    "title": "Layout: Shared UI Across Pages",
+    "content": "layout.tsx wraps around page.tsx and defines UI shared across multiple pages, such as a nav bar or sidebar. When navigating between pages, the layout does not re-render -- this preserves performance and keeps any state inside the layout intact.",
+    "author": "Bob",
+    "date": "2024-03-05"
+  },
+  {
+    "id": 3,
+    "title": "Dynamic Routes: One File, Infinite Pages",
+    "content": "Naming a folder with square brackets -- like [id] -- creates a dynamic route. Visiting /blogs/1, /blogs/2, or /blogs/99 all match the same page.tsx. The dynamic segment is available via params.id. This pattern handles blog posts, product pages, and anything where the structure is the same but the data differs.",
+    "author": "Carol",
+    "date": "2024-03-10"
+  },
+  {
+    "id": 4,
+    "title": "next/link vs <a>: Client-side Navigation",
+    "content": "A plain <a> tag triggers a full page reload -- the browser re-fetches the HTML and reloads all assets. The <Link> component from next/link handles navigation on the client: only the changed content updates, shared layouts stay in place, and transitions feel instant. Next.js also prefetches linked pages when they enter the viewport.",
+    "author": "David",
+    "date": "2024-03-15"
+  }
+]
