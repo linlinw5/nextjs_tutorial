@@ -1,0 +1,36 @@
+@baseUrl = http://localhost:4000
+@origin = http://localhost:3000
+
+### Sign in — 登录成功后 session cookie 自动存入 cookie jar
+POST {{baseUrl}}/api/auth/sign-in/email
+Content-Type: application/json
+Origin: {{origin}}
+
+{
+  "email": "admin@example.com",
+  "password": "password"
+}
+
+### Get session (Better Auth 内置端点) — 自动携带 cookie
+GET {{baseUrl}}/api/auth/get-session
+
+### Get me (自定义受保护路由) — 自动携带 cookie
+GET {{baseUrl}}/api/me
+
+### Sign out — 登出后 server 端 session 失效
+POST {{baseUrl}}/api/auth/sign-out
+Origin: {{origin}}
+
+### Get session after sign out — 应返回 null session
+GET {{baseUrl}}/api/auth/get-session
+
+
+### Sign in as jack
+POST {{baseUrl}}/api/auth/sign-in/email
+Content-Type: application/json
+Origin: {{origin}}
+
+{
+  "email": "jack@example.com",
+  "password": "cisco123"
+}

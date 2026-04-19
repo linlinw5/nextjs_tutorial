@@ -1,10 +1,18 @@
 # Next.js 系列 —— 从 React 到全栈
 
-学 Next.js，容易走进一个误区：把它当成"React 的升级版"来学，用同样的方式写组件，只是换了个框架。这样学完，你能跑起来项目，却很难说清楚服务端组件和客户端组件的本质区别，也不知道 Server Action 到底在解决什么问题，更不清楚什么时候该用缓存、什么时候该让缓存失效。
+这本教程，始于 2025 年末我对 Next.js 的一次摸索。
 
-这本教程的出发点不一样。它从"客户端渲染"和"服务端渲染"这两种模式入手，先让你亲手用客户端组件写一遍完整的博客增删改查，再用服务端组件重写同样的功能——对比之下，两种模式的差异和各自的取舍就会变得非常清晰，不再是抽象的概念。
+当时的记录是零散的：一段代码、一个疑问、一点理解的偏差，夹杂在学习的时间缝隙里。后来借助 Claude 的整理，这些片段被重新串联起来，逐渐显出轮廓——像把一张未完成的草图，慢慢描出结构与光影。
 
-每一章都围绕同一个博客案例展开，知识点不是孤立的：API 在第二章建好，第三章的客户端组件去调用它，第四章的服务端组件换了种方式调用它，第五章在第四章的基础上补上错误处理和加载状态。你始终在做同一件事，只是每一章都在用更好的方式做它。
+于是，它成了现在的样子：一份回望，也是一条路径。
+
+学习 Next.js 时，人们很容易走进一个不易察觉的惯性：把它当作"React 的延伸"，用熟悉的方式继续书写组件。页面可以运行，逻辑也似乎成立，但很多关键的问题却被轻轻绕开：服务端组件与客户端组件的边界究竟在哪里？Server Action 是在补足什么？缓存，是优化，还是隐患？又该在什么时候让它失效？
+
+这些问题，不会在"能跑起来"的那一刻得到答案。
+
+所以，这本教程选择从更底层的分野出发：客户端渲染，与服务端渲染。
+
+你会先沿着一条熟悉的路径前行：用客户端组件完成一个博客的增删改查；然后转身，从另一侧重新走一遍，用服务端组件重写同样的功能。当两条路径在终点相遇，差异不再需要解释，它会自然显现：有的更直接，有的更克制；有的依赖浏览器，有的回归服务器；而取舍，也在此之间慢慢变得具体。
 
 ---
 
@@ -12,6 +20,7 @@
 
 - [第一阶段：Next.js 基础（第 1–2 章）](#第一阶段nextjs-基础)
 - [第二阶段：渲染模式（第 3–5 章）](#第二阶段渲染模式)
+- [第三阶段：认证（第 6–8 章）](#第三阶段认证)
 - [后续计划](#后续计划)
 
 ---
@@ -94,27 +103,62 @@ Next.js 最核心的概念是"服务端组件"和"客户端组件"——但这�
 
 ---
 
+## 第三阶段：认证
+
+认证是真实应用里不可绕过的部分。这个阶段用三章依次呈现三种架构：手写 JWT、前后端分离的 Better Auth、以及全栈一体化的 Better Auth。每一章都是对前一章的反思：你会亲眼看到什么是"手写解决的"，什么是"框架封装掉的"，以及"分离部署"和"全栈整合"各自意味着什么取舍。
+
+---
+
+### 第 6 章：JWT 认证（[`06_jwt`](./06_jwt/readme.md)）
+
+用 Fastify 搭建一个独立的认证后端，手写 JWT 签发、验证、刷新的完整流程。Next.js 前端通过 `rewrites()` 代理 API 请求，绕开 CORS，用 httpOnly cookie 存 token。这一章故意不用认证库——把所有细节暴露在外，让你清楚认证到底在处理哪些问题。
+
+- **Fastify 后端**：独立进程（端口 4000），`@fastify/jwt` 签发 token，`@fastify/cookie` 管理 httpOnly cookie
+- **双 token 机制**：access token（短效，Bearer 验证）+ refresh token（长效，存 cookie，静默续期）
+- **`next/rewrites()`**：Next.js 服务端代理，前端请求 `/api/*` 透明转发到后端，彻底绕开浏览器 CORS 限制
+- **JWT 的局限**：token 一旦签发无法撤销；用户注销只能清客户端 cookie，服务端 token 仍然有效直到过期
+- **REST Client 测试**：`.http` 文件测试 API，手动管理 token（对比第七章 cookie 自动携带的差异）
+
+---
+
+### 第 7 章：Better Auth + Fastify（[`07_betterauth`](./07_betterauth/readme.md)）
+
+把第六章的手写 JWT 替换为 Better Auth，后端仍然是独立的 Fastify 服务，前端仍然是独立的 Next.js。通过对比，清楚看到认证库封装了哪些细节：session 存数据库、token 自动续期、密码哈希、schema 自动生成。
+
+- **Session-based vs JWT**：session 存服务端数据库，可随时撤销；JWT 无状态，无法主动失效
+- **Drizzle + SQLite**：Better Auth 用 `@better-auth/cli generate` 自动生成 schema，`drizzle-kit push` 同步建表
+- **Fastify 桥接**：`fromNodeHeaders` 把 Node.js headers 转成 Web API Headers，让 Better Auth handler 能接收 Fastify 请求
+- **CSRF 保护**：Better Auth 的 POST 请求需要 `Origin` 头，REST Client 测试时需要手动添加
+- **三步启动**：`db:generate-schema` → `db:push` → `dev`，每步在做什么、为什么这个顺序
+- **两种 session 读取**：`GET /api/auth/get-session`（内置端点）vs `GET /api/me`（自定义受保护路由，用 `auth.api.getSession()` 验证）
+
+---
+
+### 第 8 章：Better Auth + Next.js 全栈（[`08_betterauth_2`](./08_betterauth_2/readme.md)）
+
+把第七章的 Fastify 后端去掉，将 Better Auth 直接集成进 Next.js。认证逻辑变成一个三行的 Route Handler，Server Component 可以零网络请求读取 session，`proxy.ts` 在请求到达页面前就完成鉴权拦截。
+
+本章同时提供四个对比页面，横向展示客户端与服务端两种处理方式的差异：
+
+| 路由           | 方式                             | 核心 API                                                       |
+| -------------- | -------------------------------- | -------------------------------------------------------------- |
+| `/login/c`     | 客户端组件                       | `authClient.signIn.email()`                                    |
+| `/login/s`     | Server Component + Server Action | `auth.api.signInEmail()` + `nextCookies` plugin                |
+| `/dashboard/c` | 客户端组件                       | `authClient.getSession()` → HTTP fetch                         |
+| `/dashboard/s` | Server Component                 | `auth.api.getSession({ headers: await headers() })` → 直接查库 |
+
+- **`toNextJsHandler`**：三行代码把 Better Auth 挂进 Next.js Route Handler，替代第七章 40 行的 Fastify 桥接代码
+- **`proxy.ts`**：Next.js 16 把 `middleware.ts` 改名为 `proxy.ts`，函数名改为 `proxy`；在页面渲染前拦截未登录请求，无闪屏
+- **Server Component 读 session**：`auth.api.getSession({ headers: await headers() })`，cookie → DB 查询，同进程完成，零 HTTP
+- **Server Action 登录**：`auth.api.signInEmail()` 在服务端直接执行，`nextCookies` plugin 负责把 Set-Cookie 写入响应
+- **`authClient`**：`createAuthClient()` 提供类型安全的客户端方法，替代裸 fetch
+
+---
+
 ## 后续计划
-
-前五章覆盖了 Next.js 的路由、API、客户端渲染、服务端渲染和 Server Action。接下来的章节将进入认证体系，这是真实应用里不可绕过的部分：
-
-**第 6 章：自定义 JWT（Fastify 后端）**
-
-用 Fastify 搭建一个独立的认证服务，实现 login/logout API 和 JWT 签发。Next.js 端读取 cookie 里的 token、在 middleware 里做验证、在服务端组件里读取用户信息。这一章展示的是"Next.js 作为前端/BFF、后端认证独立部署"的真实项目架构。
-
-**第 7 章：BetterAuth**
-
-手写 JWT 的过程暴露了认证的复杂性：token 刷新、会话管理、安全的 cookie 配置等等。BetterAuth 是一个现代的 TypeScript 认证库，把这些细节封装好。对比前一章的手写方案，能清晰感受到生产级认证库解决了哪些问题。
-
-**第 8 章：middleware（proxy.ts）**
-
-请求到达页面之前的拦截层。检查 token、未登录重定向、根据用户角色决定能访问哪些路由——这些逻辑放在 middleware 里，一处控制所有路由，不需要每个页面单独处理。
-
-**其他**
 
 - **缓存深入**：`revalidateTag`、按时间过期的 ISR、`generateStaticParams` 静态预生成——第五章只触及了缓存的冰山一角
 - **Metadata API**：`generateMetadata`，SEO 标签的正确处理方式
-- **部署**：Vercel 一键部署 vs 自托管 Docker，从本地到生产的最后一步
 
 ---
 

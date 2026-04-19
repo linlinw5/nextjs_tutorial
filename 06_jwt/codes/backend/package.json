@@ -1,0 +1,34 @@
+{
+  "name": "fastify_best_practices",
+  "version": "1.0.0",
+  "description": "",
+  "main": "dist/app.js",
+  "scripts": {
+    "build": "tsup src/app.ts --format esm --platform node --target node20 --out-dir dist --clean",
+    "dev": "nodemon --exec \"npx kill-port 4000 && tsx src/app.ts\" --ext ts,json --ignore node_modules",
+    "start": "node dist/app.js",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "@fastify/cookie": "^11.0.2",
+    "@fastify/cors": "^11.2.0",
+    "@fastify/swagger": "^9.7.0",
+    "@scalar/fastify-api-reference": "^1.52.3",
+    "fastify": "^5.8.4",
+    "jsonwebtoken": "^9.0.3",
+    "pino": "^10.1.0",
+    "pino-pretty": "^13.1.1"
+  },
+  "devDependencies": {
+    "@types/jsonwebtoken": "^9.0.10",
+    "nodemon": "^3.1.14",
+    "tsup": "^8.3.5",
+    "tsx": "^4.21.0",
+    "typescript": "^5.8.3"
+  }
+}
